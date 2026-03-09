@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>タヌキのばかし</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Noto Sans JP',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}header{padding:2rem;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}h1{font-size:2rem;margin-bottom:.4rem}.sub{color:#94a3b8;font-size:.9rem}main{max-width:800px;margin:2rem auto;padding:0 1.5rem}.panel{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem}h2{color:#38bdf8;margin-bottom:1rem;font-size:1.1rem}.btn{padding:.7rem 1.5rem;background:#38bdf8;border:none;border-radius:6px;color:#0f172a;cursor:pointer;font-size:.95rem;font-family:inherit;font-weight:700;margin:.3rem;transition:opacity .2s}.btn:hover{opacity:.8}
+body{background:linear-gradient(135deg,#1a1200,#2d2000)}
+canvas{border:2px solid rgba(255,200,0,.3);border-radius:10px;display:block;margin:0 auto;cursor:pointer}
+.hud{display:flex;justify-content:space-between;margin-bottom:.5rem;font-size:.9rem;color:#fbbf24}
+.msg{text-align:center;color:#fbbf24;font-size:1.1rem;min-height:1.5rem;margin:.5rem 0}
+</style></head><body>
+<header><h1>🦝 タヌキのばかし</h1><p class="sub">化けたタヌキを見つけろ！</p></header>
+<main>
+<div class="panel">
+  <div class="hud">
+    <span>スコア: <strong id="score">0</strong></span>
+    <span>残り: <strong id="lives">❤️❤️❤️</strong></span>
+    <span>レベル: <strong id="level">1</strong></span>
+  </div>
+  <div class="msg" id="msg">🦝 タヌキをクリック！ニンゲンはクリックしないで！</div>
+  <canvas id="c" width="480" height="320"></canvas>
+  <div style="text-align:center;margin-top:.5rem">
+    <button class="btn" onclick="startGame()">▶ スタート</button>
+  </div>
+</div>
+</main>
+<script>
+const c=document.getElementById("c"),ctx=c.getContext("2d");
+const CHARS=[
+  {label:"タヌキ",emoji:"🦝",isTanuki:true},
+  {label:"人間",emoji:"👨",isTanuki:false},
+  {label:"人間",emoji:"👩",isTanuki:false},
+  {label:"犬",emoji:"🐕",isTanuki:false},
+  {label:"猫",emoji:"🐈",isTanuki:false},
+];
+let items=[],score=0,lives=3,level=1,running=false,timer=null;
+function draw(){
+  ctx.clearRect(0,0,480,320);
+  ctx.fillStyle="rgba(0,0,0,.3)";
+  ctx.fillRect(0,0,480,320);
+  items.forEach(it=>{
+    ctx.font="48px serif";
+    ctx.fillText(it.emoji,it.x,it.y);
+  });
+}
+function spawn(){
+  items=[];
+  const count=3+level;
+  for(let i=0;i<count;i++){
+    const ch=CHARS[Math.floor(Math.random()*CHARS.length)];
+    items.push({...ch,x:30+Math.random()*400,y:50+Math.random()*240,id:i});
+  }
+  // 必ず1つはタヌキ
+  if(!items.some(it=>it.isTanuki)){
+    items[0]={...CHARS[0],x:30+Math.random()*400,y:50+Math.random()*240,id:0};
+  }
+  draw();
+}
+function startGame(){
+  score=0;lives=3;level=1;running=true;
+  updateHUD();spawn();
+  if(timer)clearInterval(timer);
+  timer=setInterval(()=>{
+    if(!running)return;
+    lives--;updateHUD();
+    document.getElementById("msg").textContent="⏰ 時間切れ！";
+    setTimeout(()=>{if(running)spawn();},500);
+    if(lives<=0)endGame();
+  },3000-level*200);
+}
+function updateHUD(){
+  document.getElementById("score").textContent=score;
+  document.getElementById("lives").textContent="❤️".repeat(Math.max(0,lives));
+  document.getElementById("level").textContent=level;
+}
+function endGame(){
+  running=false;
+  clearInterval(timer);
+  document.getElementById("msg").textContent=`ゲームオーバー！スコア: ${score}`;
+}
+c.addEventListener("click",e=>{
+  if(!running)return;
+  const rect=c.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  let hit=null;
+  items.forEach(it=>{
+    if(mx>it.x-5&&mx<it.x+50&&my>it.y-50&&my<it.y+10)hit=it;
+  });
+  if(!hit)return;
+  if(hit.isTanuki){
+    score+=10*level;level=Math.min(5,Math.floor(score/50)+1);
+    document.getElementById("msg").textContent="🎉 タヌキを見つけた！";
+    clearInterval(timer);
+    timer=setInterval(()=>{
+      if(!running)return;
+      lives--;updateHUD();
+      document.getElementById("msg").textContent="⏰ 時間切れ！";
+      setTimeout(()=>{if(running)spawn();},500);
+      if(lives<=0)endGame();
+    },Math.max(800,3000-level*300));
+  }else{
+    lives--;
+    document.getElementById("msg").textContent=`それは${hit.label}です！`;
+    if(lives<=0)endGame();
+  }
+  updateHUD();spawn();
+});
+draw();
+document.getElementById("msg").textContent="「スタート」を押してゲーム開始！";
+</script></body></html>
