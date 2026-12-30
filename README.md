@@ -19,3 +19,11 @@ open index.html
 
 - ブラウザだけで完結するタヌキのばかしアプリ
 - データはlocalStorageに保存（該当する場合）
+
+## デモ
+
+https://toukanno.github.io/tanuki-trick/
+
+## ライセンス
+
+[MIT License](LICENSE)
